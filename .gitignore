@@ -1,0 +1,22 @@
+# Python & Environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Data, Checkpoints & Large Media Artifacts
+data/raw/
+data/processed/
+data/soundfonts/*.sf2
+data/soundfonts/*.sfz
+checkpoints/*.pt
+checkpoints/*.pth
+*.wav
+*.mp3
+*.zip
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
