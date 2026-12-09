@@ -111,20 +111,30 @@ class SymbolicPianoTransformer(nn.Module):
         self,
         prompt_ids: torch.Tensor,
         max_new_tokens: int = 800,
-        temperature: float = 1.0,
-        top_p: float = 0.94,
-        rep_penalty: float = 1.18,
-        rep_window: int = 48,
+        temperature: float = 0.90,
+        top_p: float = 0.92,
+        min_p: float = 0.0,
+        rep_penalty: float = 1.06,
+        rep_window: int = 24,
         penalize_token_ids: set[int] | None = None,
+        scale_token_ids: set[int] | None = None,
+        scale_bias: float = 0.0,
     ) -> torch.Tensor:
         self.eval()
         idx = prompt_ids
+
+        # Precompute vectorized soft scale bias once before the autoregressive loop
+        bias_vec = None
+        if scale_bias != 0.0 and scale_token_ids:
+            bias_vec = torch.zeros(self.cfg.vocab_size, device=idx.device, dtype=torch.float32)
+            bias_vec[list(scale_token_ids)] = scale_bias
+
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -self.cfg.block_size :]
             logits, _ = self(idx_cond)
-            logits = logits[:, -1, :]
+            logits = logits[:, -1, :].float()
 
-            # Pitch-only repetition penalty to break degenerate 3-note loops
+            # 1. Pitch-only repetition penalty
             if rep_penalty > 1.0 and penalize_token_ids:
                 recent = idx[0, -rep_window:].tolist()
                 for tok in set(recent):
@@ -134,18 +144,37 @@ class SymbolicPianoTransformer(nn.Module):
                         else:
                             logits[0, tok] *= rep_penalty
 
+            # 2. Soft tonal anchor (gentle logit boost to in-scale pitches)
+            if bias_vec is not None:
+                logits = logits + bias_vec
+
+            # 3. Temperature scaling
             logits = logits / max(temperature, 1e-5)
 
-            # Top-p (Nucleus) filtering
-            sorted_logits, sorted_idx = torch.sort(logits, descending=True)
-            cum_probs = torch.cumsum(F.softmax(sorted_logits, dim=-1), dim=-1)
-            mask = cum_probs > top_p
-            mask[..., 1:] = mask[..., :-1].clone()
-            mask[..., 0] = False
-            sorted_logits = sorted_logits.masked_fill(mask, float("-inf"))
+            # 4. Min-p filtering: adaptive cutoff relative to top token probability
+            if min_p > 0.0:
+                probs = F.softmax(logits, dim=-1)
+                max_prob = probs.max(dim=-1, keepdim=True).values
+                min_mask = probs < (min_p * max_prob)
+                # Always keep the single most probable token unmasked
+                top_idx = probs.argmax(dim=-1, keepdim=True)
+                min_mask.scatter_(-1, top_idx, False)
+                logits = logits.masked_fill(min_mask, float("-inf"))
 
-            probs = F.softmax(sorted_logits, dim=-1)
-            next_sorted = torch.multinomial(probs, num_samples=1)
-            next_token = torch.gather(sorted_idx, -1, next_sorted)
+            # 5. Top-p (Nucleus) filtering
+            if 0.0 < top_p < 1.0:
+                sorted_logits, sorted_idx = torch.sort(logits, descending=True)
+                cum_probs = torch.cumsum(F.softmax(sorted_logits, dim=-1), dim=-1)
+                mask = cum_probs > top_p
+                mask[..., 1:] = mask[..., :-1].clone()
+                mask[..., 0] = False
+                sorted_logits = sorted_logits.masked_fill(mask, float("-inf"))
+                probs = F.softmax(sorted_logits, dim=-1)
+                next_sorted = torch.multinomial(probs, num_samples=1)
+                next_token = torch.gather(sorted_idx, -1, next_sorted)
+            else:
+                probs = F.softmax(logits, dim=-1)
+                next_token = torch.multinomial(probs, num_samples=1)
+
             idx = torch.cat([idx, next_token], dim=1)
         return idx
