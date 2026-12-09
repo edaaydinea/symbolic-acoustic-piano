@@ -8,7 +8,7 @@ def test_main_help_lists_all_studio_workflows(capsys):
         parser.parse_args(["--help"])
     assert exc.value.code == 0
     out = capsys.readouterr().out
-    for cmd in ("inspect", "render", "master", "humanize", "compose", "resynthesize", "baseline-demo"):
+    for cmd in ("inspect", "render", "master", "humanize", "compose", "resynthesize", "baseline-demo", "compose-v3"):
         assert cmd in out
 
 

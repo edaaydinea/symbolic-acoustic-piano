@@ -11,6 +11,7 @@ DEFAULT_SOUNDFONT = ROOT_DIR / "data" / "soundfonts" / "SalC5Light2.sf2"
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "data" / "processed"
 DEFAULT_HUMANIZER_CKPT = ROOT_DIR / "checkpoints" / "humanizer_best.pt"
 DEFAULT_COMPOSER_CKPT = ROOT_DIR / "checkpoints" / "composer_v2_best.pt"
+DEFAULT_COMPOSER_V3_CKPT = ROOT_DIR / "checkpoints" / "composer_v3_emopia.pt"
 
 
 def _print_result(result: dict[str, Any]) -> None:
@@ -248,6 +249,63 @@ def _run_compose(args: argparse.Namespace) -> None:
         }
     )
 
+def _run_compose_v3(args: argparse.Namespace) -> None:
+    """Mode B v3: Zero-Seed RoPE + EMOPIA Directed Composition -> Mode A -> Yamaha C5 + DSP."""
+    from src.audio_engine.post_fx import apply_studio_mastering
+    from src.audio_engine.sampler_renderer import AcousticPianoRenderer
+    from src.evaluation.metrics import evaluate_midi
+    from src.models.compose_v3 import compose_zero_seed_v3
+    from src.models.humanize_midi import humanize_midi
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    raw_midi = args.out_dir / f"v3_{args.mood}_raw.mid"
+    dry_wav = args.out_dir / f"v3_{args.mood}_dry.wav"
+    master_wav = args.out_dir / f"v3_{args.mood}_master.wav"
+
+    compose_zero_seed_v3(
+        checkpoint_path=args.checkpoint,
+        output_midi=raw_midi,
+        mood=args.mood,
+        chunk_tokens=args.chunk_tokens,
+        num_chunks=args.num_chunks,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        min_p=args.min_p,
+        rep_penalty=args.rep_penalty,
+        pitch_ngram_max_repeats=args.pitch_ngram_max_repeats,
+        pitch_ngram_penalty=args.pitch_ngram_penalty,
+        seed=args.seed,
+    )
+
+    midi_to_render = raw_midi
+    chained_humanizer = False
+    if not args.no_humanize and args.humanizer_ckpt.exists():
+        midi_to_render = humanize_midi(
+            raw_midi, args.humanizer_ckpt, args.out_dir / f"v3_{args.mood}_humanized.mid"
+        )
+        chained_humanizer = True
+
+    renderer = AcousticPianoRenderer(
+        soundfont_path=args.soundfont,
+        sample_rate=args.sample_rate,
+        gain=args.gain,
+    )
+    renderer.render(midi_to_render, dry_wav, args.target_peak_dbfs)
+    master_stats = apply_studio_mastering(
+        dry_wav, master_wav, wet_mix=args.wet_mix, target_peak_dbfs=args.target_peak_dbfs
+    )
+
+    _print_result(
+        {
+            "mode": "B_v3_zero_seed_emotional_composer",
+            "mood": args.mood,
+            "chained_humanizer": chained_humanizer,
+            "rendered_midi": str(midi_to_render),
+            "studio_master_wav": str(master_wav),
+            "symbolic_metrics": evaluate_midi(midi_to_render),
+            "mastering_stats": master_stats,
+        }
+    )
 
 def _run_resynthesize(args: argparse.Namespace) -> None:
     """Mode C: Solo Piano Audio -> AMT -> Denoiser -> Yamaha C5 + Pure DSP Master."""
@@ -408,6 +466,28 @@ def build_parser() -> argparse.ArgumentParser:
     compose_parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUTPUT_DIR / "mode_b_out")
     _add_render_options(compose_parser)
     compose_parser.set_defaults(run=_run_compose)
+    
+    compose_v3_parser = commands.add_parser(
+        "compose-v3",
+        help="Mode B v3: Zero-seed directed emotional composition (RoPE + EMOPIA) and studio mastering.",
+    )
+    compose_v3_parser.add_argument("--checkpoint", type=Path, default=DEFAULT_COMPOSER_V3_CKPT)
+    compose_v3_parser.add_argument("--humanizer-ckpt", type=Path, default=DEFAULT_HUMANIZER_CKPT)
+    compose_v3_parser.add_argument("--no-humanize", action="store_true")
+    compose_v3_parser.add_argument("--mood", choices=["Q1", "Q2", "Q3", "Q4", "NONE"], default="Q3")
+    compose_v3_parser.add_argument("--num-chunks", type=int, default=16)
+    compose_v3_parser.add_argument("--chunk-tokens", type=int, default=160)
+    compose_v3_parser.add_argument("--temperature", type=float, default=0.92)
+    compose_v3_parser.add_argument("--top-p", type=float, default=0.92)
+    compose_v3_parser.add_argument("--min-p", type=float, default=0.05)
+    compose_v3_parser.add_argument("--rep-penalty", type=float, default=1.05)
+    compose_v3_parser.add_argument("--pitch-ngram-max-repeats", type=int, default=2)
+    compose_v3_parser.add_argument("--pitch-ngram-penalty", type=float, default=2.0)
+    compose_v3_parser.add_argument("--seed", type=int, default=42)
+    compose_v3_parser.add_argument("--wet-mix", type=float, default=0.18)
+    compose_v3_parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUTPUT_DIR / "mode_b_v3_out")
+    _add_render_options(compose_v3_parser)
+    compose_v3_parser.set_defaults(run=_run_compose_v3)
 
     resynth_parser = commands.add_parser(
         "resynthesize", help="Mode C: Transcribe solo piano audio (.mp3/.wav), denoise, and master to acoustic WAV."
