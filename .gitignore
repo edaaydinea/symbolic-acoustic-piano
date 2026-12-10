@@ -20,3 +20,8 @@ checkpoints/*.pth
 .DS_Store
 .vscode/
 .idea/
+
+# Allow lightweight showcase audio demos in README
+!assets/
+!assets/audio/
+!assets/audio/*.mp3
