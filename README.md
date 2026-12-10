@@ -12,7 +12,7 @@ Short, losslessly-mastered (`-1.0 dBFS`, Yamaha C5 + Pure DSP Concert Hall) exce
 
 ### Mode A — Expressive Humanizer (A/B Comparison, `00:55–01:25`)
 * **Before (`A_dead_flat`, 30s):** Mechanical flat-velocity, zero-pedal MIDI rendered dry.
-<!-- Paste GitHub drag-and-drop URL for assets/audio/mode_a_before_dead_flat.mp4 below -->
+[https://github.com/user-attachments/files/36130347/mode_a_before_dead_flat.mp3](https://github.com/user-attachments/files/36130347/mode_a_before_dead_flat.mp3)
 `[Drag & drop mode_a_before_dead_flat.mp4 here in GitHub web editor]`
 
 * **After (`C_studio_master`, 30s):** Same MIDI humanized by the Bidirectional Transformer Encoder + Pure DSP Concert Hall.
