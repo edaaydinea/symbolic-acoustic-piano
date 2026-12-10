@@ -13,21 +13,21 @@ Short, losslessly-mastered (`-1.0 dBFS`, Yamaha C5 + Pure DSP Concert Hall) exce
 ### Mode A — Expressive Humanizer (A/B Comparison, `00:55–01:25`)
 * **Before (`A_dead_flat`, 30s):** Mechanical flat-velocity, zero-pedal MIDI rendered dry.
 
-https://github.com/user-attachments/files/36130347/mode_a_before_dead_flat.mp3
+https://github.com/user-attachments/assets/2a2330fb-998b-4716-b7d0-e93cf1950eca
 
 * **After (`C_studio_master`, 30s):** Same MIDI humanized by the Bidirectional Transformer Encoder + Pure DSP Concert Hall.
-<!-- Paste GitHub drag-and-drop URL for assets/audio/mode_a_after_studio_master.mp4 below -->
-`[Drag & drop mode_a_after_studio_master.mp4 here in GitHub web editor]`
+
+https://github.com/user-attachments/assets/7715a419-f66c-432f-a289-d2d66dabf236
 
 ### Mode B (v3) — Zero-Seed Emotional Composer (`Q2` Dramatic Opening, `00:00–00:25`)
 * **Zero-Seed `v3_Q2_master` (25s):** Generated from only 4 control tokens (`[BOS] [MOOD_Q2] [SEC_INTRO] [DENS_LOW]`) with RoPE + EMOPIA fine-tuning, chained through Mode A and Yamaha C5.
-<!-- Paste GitHub drag-and-drop URL for assets/audio/mode_b_v3_epic_opening.mp4 below -->
-`[Drag & drop mode_b_v3_epic_opening.mp4 here in GitHub web editor]`
+
+https://github.com/user-attachments/assets/8b40f18a-e344-46d0-b2ea-6a3d095109ad
 
 ### Mode C — Neural Audio-to-Acoustic Resynthesis (`04_studio_master`, 45s Excerpt)
 * **Studio Master (`04_studio_master`, 45s):** Compressed AI solo piano MP3 transcribed via high-res AMT, cleaned by the deterministic MIDI denoiser, and resynthesized on the Zero-AI Yamaha C5 engine.
-<!-- Paste GitHub drag-and-drop URL for assets/audio/mode_c_acoustic_resynthesis.mp4 below -->
-`[Drag & drop mode_c_acoustic_resynthesis.mp4 here in GitHub web editor]`
+
+https://github.com/user-attachments/assets/36ecf58a-10c1-4701-a84f-cec9c28d8cd9
 
 ---
 
