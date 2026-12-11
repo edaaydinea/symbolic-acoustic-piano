@@ -48,6 +48,8 @@ https://github.com/user-attachments/assets/7715a419-f66c-432f-a289-d2d66dabf236
                                                                                        Lossless 24-bit / 48kHz WAV
 ```
 
+![System Architecture Diagram](scripts/figure1.jpeg)
+
 ### Three Operational Modes & Pipeline Diagrams
 
 #### Mode A — Expressive Humanizer (`humanize`)
@@ -141,6 +143,8 @@ AI-Generated Solo Piano (.mp3 / .wav)
 
 * **Key result:** Reduced velocity error by **31.8%** and improved 3-class sustain pedal Macro F1 by **2.66x** over the naive baseline using inverse-sqrt class weighting (`[0.702, 0.613, 1.685]`) and gradient-balanced multi-task loss (`10.0 * SmoothL1 + CrossEntropy`).
 
+![Mode A Validation Loss Curves](scripts/figure2_benchmarks.png)
+
 ### Mode B: Symbolic Composer Evolution (`v1 -> v2 -> v3`)
 
 | Model / Stage | Architecture & Data | Params | Context | Hardware & Wall Time | MAESTRO `val_ppl` (↓) | EMOPIA `val_ppl` (↓) |
@@ -161,6 +165,8 @@ AI-Generated Solo Piano (.mp3 / .wav)
 
 * **Deterministic MIDI Denoiser:** On a 3-minute solo piano transcription (`2,823` raw notes, RTX 2060 inference), pruned `47` sub-45ms ghost notes and `1` low-velocity overtone (`<18`), preserving `2,775` clean notes with `SalC5` soft-knee velocity shaping (`<=106`).
 * **Acoustic Studio Engine:** Output verified at `184.87s` (`2.4s` full-convolution concert-hall tail preserved), `final_peak_linear = 0.89125` (`-1.0 dBFS`), zero digital clipping.
+
+![Mode C Studio Master Waveform](scripts/figure3_real_acoustics.png)
 
 ---
 
